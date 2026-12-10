@@ -1,32 +1,111 @@
-# Music Pulse
+# Music Pulse: Real-Time Music Streaming Analytics
 
-Dashboard URL: **Replace with your public deployment URL before submitting.**
+A live music analytics dashboard that tracks simulated listening activity using Apache Kafka, PostgreSQL, and Streamlit. Music events are generated continuously, stored in a database, and processed into genre-level statistics.
 
-Music Pulse explores listening patterns and skips using a continuous synthetic music event stream. The fictional catalog and weighted listening choices simulate different track popularity and listening behavior. Events arrive every second indefinitely. No real user information is collected.
+**Live dashboard:** https://superior-dresses-indication-burner.trycloudflare.com/?utm_source=chatgpt.com
+
+## How to Run
+
+1. Install and open Docker Desktop.
+2. In the `music-streaming` folder, run:
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. Open `http://localhost:8501` to view the dashboard.
+4. Watch the metrics and charts update every two seconds.
+5. To stop the containers, press `Ctrl+C` and run `docker compose down`.
+
+## Dataset
+
+The project uses synthetic music listening data. The producer generates one event per second from a fictional catalog of six tracks across R&B, Pop, Afrobeats, and Hip-Hop.
+
+| Field | Description |
+|---|---|
+| `event_id` | Unique event ID |
+| `timestamp` | Time of listening event |
+| `listener_id` | Simulated listener ID |
+| `track` | Song title |
+| `artist` | Artist name |
+| `genre` | Music genre |
+| `duration_seconds` | Full track duration |
+| `played_seconds` | Seconds listened |
+| `skipped` | Whether the track was skipped |
 
 ## Architecture
 
-```mermaid
-flowchart TD
- P[Python producer] --> K[Kafka: music-streams]
- K --> C[Raw consumer: music-raw]
- K --> A[Processing consumer: music-aggregate]
- C --> D[(PostgreSQL events)]
- A --> S[(PostgreSQL genre_stats)]
- D --> V[Streamlit dashboard]
- S --> V
+```text
+Python producer
+       |
+       v
+Kafka (music-streams)
+    /          \
+   v            v
+Raw consumer   Processing consumer
+   |            |
+   v            v
+PostgreSQL     PostgreSQL
+(events)       (genre_stats)
+    \          /
+     v        v
+  Streamlit dashboard
 ```
 
-The Kafka message key is listener_id so events for a given listener are routed to the same partition, preserving their order within that partition. Independent consumer groups receive the same stream. The processor maintains cumulative stream counts, listening seconds and skips by genre. Event IDs prevent duplicate inserts and duplicate aggregation on replay.
+- The producer generates and sends listening events to Kafka every second.
+- The `listener_id` is used as the message key to preserve the order of events from the same listener within a partition.
+- Two separate consumer groups allow both consumers to receive the same events independently.
+- The raw consumer stores individual events in PostgreSQL.
+- The processing consumer calculates cumulative streams, listening time, and skips by genre.
+- The `processed_events` table prevents duplicate events from being counted.
+- Streamlit queries PostgreSQL and refreshes every two seconds.
 
-## Run
+## Dashboard
 
-Install Docker with Compose and run `docker compose up --build`. Open http://localhost:8501. The dashboard refreshes every two seconds. Leave it running for at least five minutes and confirm the row count and genre statistics increase. Stop with `docker compose down`.
+### Summary Metrics
 
-## Outcome
+- Total streams
+- Total listening minutes
+- Skip rate
 
-The intended dashboard displays total streams, listening minutes, skip rate, streams per minute, track popularity and live genre aggregates. Verify these outputs on your deployment before submission.
+### Visualizations
 
-## Public deployment
+- Streams per minute
+- Track popularity
+- Streams by genre
 
-Run the full Compose stack on a Docker-capable host, or expose the running dashboard through an HTTPS tunnel if permitted. Keep the stack and tunnel running for grading. Only expose port 8501; Kafka and PostgreSQL remain internal.
+The dashboard also displays genre statistics and recent listening events.
+
+## File Structure
+
+```text
+├── producer.py        # generates music events
+├── consumer.py        # stores and processes events
+├── dashboard.py       # displays live analytics
+├── schema.sql         # creates database tables
+├── compose.yaml       # configures Docker services
+├── Dockerfile         # sets up the Python container
+├── requirements.txt   # Python dependencies
+└── README.md          # project documentation
+```
+
+## Setup
+
+Docker Compose starts all the services needed for this project:
+
+- Apache Kafka
+- PostgreSQL
+- Python producer
+- Raw consumer
+- Processing consumer
+- Streamlit dashboard
+
+All dependencies are installed through Docker, so no separate Python, Kafka, or PostgreSQL installation is required.
+
+## What I Learned
+
+- **Consumer groups:** Separate consumer groups allow the same stream of events to be used for different purposes.
+- **Message keys:** Kafka message keys determine partition assignment and help preserve event ordering within partitions.
+- **Stream processing:** Raw events can be processed into aggregate statistics as they arrive.
+- **Containerization:** Docker Compose allows multiple services to communicate and run together without installing each dependency locally.
+- **Real-time analytics:** A dashboard can continuously query a database to display updated metrics as new events are processed.

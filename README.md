@@ -2,7 +2,7 @@
 
 A live music analytics dashboard that tracks simulated listening activity using Apache Kafka, PostgreSQL, and Streamlit. Music events are generated continuously, stored in a database, and processed into genre-level statistics.
 
-**Live dashboard:** https://superior-dresses-indication-burner.trycloudflare.com/?utm_source=chatgpt.com
+**Live dashboard:** https://superior-dresses-indication-burner.trycloudflare.com/ 
 
 ## How to Run
 
